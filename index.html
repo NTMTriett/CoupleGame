@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut,user-scalable=no">
+<meta name="theme-color" content="#e8457a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Game Đôi 💞</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💞</text></svg>">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#fff0f5,#ffe3ec 60%,#ffd6e4);color:#3a1d2b;min-height:100vh;min-height:100dvh}
+#app{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:28px;margin:8px 0 4px;text-align:center}
+h2{font-size:21px;margin:6px 0 12px;text-align:center}
+.sub{text-align:center;color:#8a5a6e;margin:0 0 16px;font-size:14px}
+.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 4px 18px #e8457a22;margin-bottom:14px}
+button{font:inherit;border:0;border-radius:14px;padding:13px 16px;font-weight:600;cursor:pointer;background:#e8457a;color:#fff;width:100%;margin:5px 0;font-size:16px}
+button.alt{background:#fff;color:#e8457a;border:2px solid #e8457a}
+button.ghost{background:#f6e6ec;color:#7a3f57}
+button:disabled{opacity:.45}
+input{font:inherit;width:100%;padding:12px;border-radius:12px;border:2px solid #f2c2d3;margin:4px 0 10px;font-size:16px}
+label{font-size:13px;color:#8a5a6e;font-weight:600}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.score{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:16px;padding:10px 14px;margin-bottom:12px;box-shadow:0 2px 10px #e8457a1a;font-weight:600}
+.score .p{display:flex;align-items:center;gap:6px;max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.score b{font-size:22px;color:#e8457a}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.c0{background:#e8457a}.c1{background:#3b82f6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.game{background:#fff;border-radius:18px;padding:16px 10px;text-align:center;box-shadow:0 3px 12px #e8457a1f;cursor:pointer;border:2px solid transparent}
+.game:active{border-color:#e8457a}
+.game .e{font-size:38px}.game .t{font-weight:700;margin-top:4px}.game .d{font-size:12px;color:#8a5a6e;margin-top:2px}
+.status{text-align:center;font-weight:700;margin:8px 0 10px;min-height:24px}
+.board{display:grid;gap:2px;background:#f2c2d3;padding:2px;border-radius:10px;margin:0 auto;touch-action:manipulation}
+.board div{background:#fffafc;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(5vw,22px);cursor:pointer}
+.board .X{color:#e8457a}.board .O{color:#3b82f6}.board .last{background:#fff1b8}
+.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#e8457a;padding:8px;border-radius:14px}
+.c4 div{aspect-ratio:1;border-radius:50%;background:#fff0f5;cursor:pointer}
+.c4 .p0{background:#ffd23f}.c4 .p1{background:#3b82f6}.c4 .last{box-shadow:0 0 0 3px #fff inset}
+.opt{background:#fff;color:#3a1d2b;border:2px solid #f2c2d3;text-align:left}
+.opt.ok{background:#d9f7e3;border-color:#22a35a}.opt.bad{background:#ffe0e0;border-color:#e23}
+.big{font-size:20px;text-align:center;line-height:1.45;font-weight:600;padding:22px 12px}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;background:#ffe3ec;color:#c22d63;font-size:12px;font-weight:700}
+.code{font-size:40px;letter-spacing:8px;font-weight:800;text-align:center;color:#e8457a}
+.banner{position:fixed;left:0;right:0;top:0;background:#e23;color:#fff;text-align:center;padding:8px;font-weight:600;z-index:9}
+.duel{position:fixed;inset:0;display:flex;flex-direction:column;z-index:5}
+.half{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:26px;font-weight:800;text-align:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:10px}
+.half small{font-size:15px;font-weight:600;opacity:.9;margin-top:6px}
+.half+.half{border-top:4px solid #fff}
+.half.flip{transform:rotate(180deg)}
+.wait{background:#b5345f}.go{background:#22a35a}.done{background:#6b4a5a}
+.duelbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(80vw,360px)}
+.hint{font-size:13px;color:#8a5a6e;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===== Dữ liệu =====
+const QUIZ=[
+["Nếu được ăn một món suốt tuần, mình sẽ chọn?",["Lẩu","Phở / bún","Đồ nướng","Cơm nhà"]],
+["Buổi hẹn lý tưởng của mình là?",["Ngồi cafe tám chuyện","Đi xem phim","Đi chơi xa","Ở nhà nấu ăn cùng nhau"]],
+["Lúc buồn mình thường làm gì?",["Ngủ một giấc","Ăn thật nhiều","Tìm người tâm sự","Im lặng một mình"]],
+["Mình sợ cái gì nhất?",["Gián","Ma","Độ cao","Bị bỏ rơi"]],
+["Mùa mình thích nhất?",["Xuân","Hạ","Thu","Đông"]],
+["Món quà khiến mình vui nhất?",["Đồ handmade","Đồ ăn ngon","Một chuyến đi","Một lá thư thật dài"]],
+["Mình là kiểu người?",["Cú đêm","Dậy sớm","Ngủ bất kể giờ nào","Tùy hôm"]],
+["Trúng số 1 tỷ, việc đầu tiên mình làm?",["Đi du lịch","Gửi tiết kiệm","Mua sắm","Biếu gia đình"]],
+["Mình thích được thể hiện tình cảm bằng?",["Lời nói ngọt ngào","Cái ôm","Quà tặng","Làm giúp mình việc gì đó"]],
+["Thể loại phim mình mê nhất?",["Tình cảm","Hành động","Kinh dị","Hài"]],
+["Đồ uống ruột của mình?",["Trà sữa","Cà phê","Nước ép / sinh tố","Trà"]],
+["Khi cãi nhau mình thường?",["Nói hết ra ngay","Im lặng cho nguội","Làm lành trước","Chờ người kia xin lỗi"]],
+["Điểm đến mơ ước của mình?",["Nhật Bản","Hàn Quốc","Châu Âu","Một nơi trong nước"]],
+["Thú cưng mình muốn nuôi?",["Chó","Mèo","Cá / chim","Không nuôi gì"]],
+["Ngày nghỉ hoàn hảo của mình?",["Ngủ tới trưa","Đi chơi cả ngày","Cày phim / game","Dọn nhà, nấu ăn"]],
+["Mình ghét nhất khi người yêu?",["Trả lời tin nhắn chậm","Đến trễ","Nói dối dù chuyện nhỏ","Không để ý cảm xúc mình"]],
+["Siêu năng lực mình muốn có?",["Dịch chuyển tức thời","Đọc suy nghĩ","Tàng hình","Dừng thời gian"]],
+["Kiểu nhạc mình hay nghe?",["Ballad","Rap / Hip-hop","US-UK","Lofi / chill"]],
+["Mình hay tiêu tiền nhất vào?",["Ăn uống","Quần áo / mỹ phẩm","Đồ công nghệ / game","Đi chơi"]],
+["Kỷ niệm mình nhớ nhất khi bên nhau?",["Lần đầu gặp","Lần đầu nắm tay","Một chuyến đi chơi","Một ngày bình thường mà vui"]],
+["Mình thích ăn vặt món gì nhất?",["Bánh tráng trộn","Trà sữa, bánh ngọt","Xiên que, đồ chiên","Trái cây"]],
+["Nếu cãi nhau, cách dỗ mình hiệu quả nhất?",["Ôm một cái","Mua đồ ăn","Xin lỗi thật lòng","Để mình yên một lúc"]],
+];
+const TRUTH=[
+"Ấn tượng đầu tiên của bạn về người kia là gì?","Điều gì ở người kia khiến bạn “đổ” nhất?","Kể một lần bạn ghen mà chưa từng nói ra.",
+"Thói quen nào của người kia làm bạn thấy dễ thương nhất?","Thói quen nào của người kia khiến bạn hơi khó chịu?","Nếu quay lại ngày đầu quen nhau, bạn sẽ làm gì khác?",
+"Lúc nào trong ngày bạn nhớ người kia nhiều nhất?","Món quà nào của người kia bạn quý nhất?","Bạn muốn hai đứa cùng làm điều gì trong năm tới?",
+"Có điều gì bạn chưa dám nói với người kia không?","Biệt danh bí mật bạn đặt cho người kia trong đầu là gì?","Dùng 3 từ để miêu tả người kia.",
+"Bạn “lụy” người kia mức mấy trên thang 10?","Lần nào bạn thấy tự hào về người kia nhất?","Đoạn tin nhắn cũ nào của hai đứa bạn nhớ nhất?",
+"Bạn thích người kia mặc kiểu đồ nào nhất?","Điều gì khiến bạn cảm thấy được yêu nhất?","Bạn đã từng nói dối người kia chuyện gì nhỏ nhỏ chưa?",
+"Bạn thích nhất bức ảnh chụp chung nào? Vì sao?","Nếu được tặng người kia một thứ không giới hạn tiền, bạn tặng gì?",
+];
+const DARE=[
+"Nhìn vào mắt người kia 20 giây, không được cười.","Khen người kia 5 điều liên tục, không được lặp.","Nhắn cho người kia một tin thật sến ngay bây giờ.",
+"Hát một đoạn bài hát bất kỳ tặng người kia.","Nhại lại cách nói chuyện của người kia.","Làm mặt xấu nhất có thể để người kia chụp lại.",
+"Ôm người kia 10 giây (ở xa thì gửi 10 icon ôm).","Kể một câu chuyện cười, người kia không cười thì kể lại.","Để người kia đặt biệt danh mới cho bạn trong Messenger 1 ngày.",
+"Nói “thương nhiều lắm” bằng 3 giọng khác nhau.","Đấm lưng cho người kia 1 phút (ở xa thì gửi voice hát ru).","Bắt chước biểu cảm của người kia lúc giận.",
+"Kể lại ngày hai đứa gặp nhau như MC đọc bản tin.","Làm một câu thơ tặng người kia ngay bây giờ.","Gọi người kia bằng biệt danh siêu sến tới hết ván.",
+"Nhảy 10 giây một điệu bất kỳ.","Gửi người kia một voice nói điều bạn biết ơn họ.","Kể 3 điều bạn muốn làm cùng người kia trước cuối năm.",
+"Để người kia xem 5 ảnh gần nhất trong máy bạn.","Gửi người kia một sticker / meme giống họ nhất.",
+];
+const GAMES={
+caro:{e:"⭕",t:"Cờ caro",d:"5 con liên tiếp là thắng"},
+c4:{e:"🟡",t:"Thả bi 4",d:"Xếp 4 viên thẳng hàng"},
+quiz:{e:"💭",t:"Hiểu nhau không?",d:"Đoán câu trả lời của người kia"},
+tod:{e:"🎲",t:"Thật hay Thách",d:"Câu hỏi & thử thách cặp đôi"},
+react:{e:"⚡",t:"Đấu phản xạ",d:"Ai bấm nhanh hơn?"},
+};
+const CW=12,C4W=7,C4H=6;
+const rnd=n=>Math.floor(Math.random()*n);
+
+// ===== Luật chơi (chỉ chạy trên máy chủ phòng / chơi 1 máy) =====
+function winAt(b,w,h,i,need){
+  const x=i%w,y=(i/w|0),v=b[i];
+  for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){
+    let n=1;
+    for(const s of[1,-1]){let cx=x+dx*s,cy=y+dy*s;while(cx>=0&&cx<w&&cy>=0&&cy<h&&b[cy*w+cx]===v){n++;cx+=dx*s;cy+=dy*s}}
+    if(n>=need)return true;
+  }
+  return false;
+}
+function initGame(game,s){
+  const start=s.starts=(s.starts||0)+1, first=start%2;
+  if(game==='caro')return{turn:first,b:Array(CW*CW).fill(null),last:-1,win:null};
+  if(game==='c4')return{turn:first,b:Array(C4W*C4H).fill(null),last:-1,win:null};
+  if(game==='quiz')return{subj:first,q:rnd(QUIZ.length),used:[],phase:'answer',ans:null,guess:null};
+  if(game==='tod')return{turn:first,kind:null,text:null};
+  if(game==='react')return{round:0,phase:'idle',delay:0,res:[null,null],winner:null};
+}
+function turnOf(s){const g=s.g;if(!g)return 0;if(s.game==='quiz')return g.phase==='answer'?g.subj:1-g.subj;return g.turn??0}
+function reduce(s,a,p){
+  const g=s.g;
+  switch(a.t){
+    case'pick':s.game=a.game;s.g=initGame(a.game,s);break;
+    case'home':s.game=null;s.g=null;break;
+    case'again':s.g=initGame(s.game,s);break;
+    case'reset':s.score=[0,0];break;
+    case'caro':case'c4':{
+      if(g.win!==null||p!==g.turn)break;
+      let i=a.i;
+      if(a.t==='c4'){i=-1;for(let y=C4H-1;y>=0;y--)if(g.b[y*C4W+a.i]===null){i=y*C4W+a.i;break}}
+      if(i<0||g.b[i]!==null)break;
+      g.b[i]=p;g.last=i;
+      const[w,h,need]=a.t==='caro'?[CW,CW,5]:[C4W,C4H,4];
+      if(winAt(g.b,w,h,i,need)){g.win=p;s.score[p]++}
+      else if(g.b.every(v=>v!==null))g.win=-1;
+      else g.turn=1-p;
+      break;}
+    case'qa':if(g.phase==='answer'&&p===g.subj){g.ans=a.o;g.phase='guess'}break;
+    case'qg':if(g.phase==='guess'&&p===1-g.subj){g.guess=a.o;g.phase='reveal';if(a.o===g.ans)s.score[p]++}break;
+    case'qn':{
+      if(g.phase!=='reveal')break;
+      g.used.push(g.q);if(g.used.length>=QUIZ.length)g.used=[];
+      let q;do q=rnd(QUIZ.length);while(g.used.includes(q));
+      Object.assign(g,{subj:1-g.subj,q,phase:'answer',ans:null,guess:null});break;}
+    case'tod':if(p===g.turn&&!g.kind){g.kind=a.k;g.text=(a.k==='truth'?TRUTH:DARE)[rnd(20)]}break;
+    case'todDone':if(g.kind){if(a.ok)s.score[g.turn]++;g.turn=1-g.turn;g.kind=null;g.text=null}break;
+    case'rstart':if(g.phase!=='wait'){g.round++;g.phase='wait';g.delay=1500+rnd(3500);g.res=[null,null];g.winner=null}break;
+    case'rtap':{
+      if(g.phase!=='wait'||a.round!==g.round||g.res[p]!==null)break;
+      g.res[p]=a.ms;
+      const[r0,r1]=g.res, f0=r0!==null&&r0<0, f1=r1!==null&&r1<0;
+      if(f0||f1||(r0!==null&&r1!==null)){
+        g.phase='done';
+        if(f0&&f1)g.winner=-1;else if(f0)g.winner=1;else if(f1)g.winner=0;
+        else g.winner=r0===r1?-1:(r0<r1?0:1);
+        if(g.winner>=0)s.score[g.winner]++;
+      }
+      break;}
+  }
+  return s;
+}
+
+// ===== Kết nối =====
+let mode=null;   // 'local' | 'host' | 'guest'
+let me=null;     // null khi chơi 1 máy, 0 = chủ phòng, 1 = khách
+let S=null, peer=null, conn=null, roomCode='', lost=false;
+const myName=()=>localStorage.getItem('gd_name')||'';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const newState=(n0,n1)=>({names:[n0,n1],score:[0,0],game:null,g:null,starts:1});
+
+function act(a){
+  if(mode==='guest'){if(conn&&conn.open)conn.send({t:'act',a});return}
+  const p=mode==='host'?0:(a.p??turnOf(S));
+  reduce(S,a,p);sync();
+}
+function sync(){
+  if(mode==='host'&&conn&&conn.open)conn.send({t:'state',s:S});
+  if(mode==='local')localStorage.setItem('gd_local',JSON.stringify(S));
+  render();
+}
+function startLocal(n0,n1){mode='local';me=null;S=newState(n0||'Người 1',n1||'Người 2');sync()}
+
+function code4(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=c[rnd(c.length)];return s}
+function hostRoom(){
+  if(!window.Peer)return alert('Không tải được thư viện kết nối. Kiểm tra mạng rồi thử lại nha.');
+  mode='host';me=0;roomCode=code4();S=newState(myName()||'Người 1','');
+  view='lobby';render();
+  peer=new Peer('gamedoi-'+roomCode,window.PEER_OPTS);
+  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();hostRoom()}else{lost=true;render()}});
+  peer.on('connection',c=>{
+    if(conn&&conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),500)});return}
+    conn=c;lost=false;
+    c.on('data',d=>{
+      if(d.t==='hello'){S.names[1]=String(d.name||'Người 2').slice(0,20);view=null;sync()}
+      if(d.t==='act')reduce(S,d.a,1),sync();
+    });
+    c.on('close',()=>{lost=true;conn=null;render()});
+  });
+}
+function joinRoom(code){
+  if(!window.Peer)return alert('Không tải được thư viện kết nối. Kiểm tra mạng rồi thử lại nha.');
+  code=code.trim().toUpperCase();if(code.length<4)return;
+  mode='guest';me=1;roomCode=code;view='joining';render();
+  peer=new Peer(undefined,window.PEER_OPTS);
+  peer.on('open',()=>{
+    conn=peer.connect('gamedoi-'+code,{reliable:true});
+    conn.on('open',()=>{lost=false;conn.send({t:'hello',name:myName()||'Người 2'})});
+    conn.on('data',d=>{
+      if(d.t==='state'){S=d.s;view=null;render()}
+      if(d.t==='full'){alert('Phòng này đã đủ 2 người rồi.');location.href=location.pathname}
+    });
+    conn.on('close',()=>{lost=true;render()});
+  });
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){alert('Không tìm thấy phòng '+code+'. Kiểm tra lại mã nha.');location.href=location.pathname}
+    else{lost=true;render()}
+  });
+}
+
+// ===== Giao diện =====
+let view=null; // 'lobby' | 'joining' | null
+const $=id=>document.getElementById(id);
+const nm=p=>esc(S.names[p]||'…');
+const canAct=p=>mode==='local'||me===p;
+function scoreBar(){
+  return`<div class="score"><div class="p"><span class="dot c0"></span>${nm(0)}</div><div><b>${S.score[0]}</b> 💞 <b>${S.score[1]}</b></div><div class="p"><span>${nm(1)}</span><span class="dot c1"></span></div></div>`;
+}
+function backBtn(){return`<button class="ghost" data-a='{"t":"home"}'>← Về danh sách trò chơi</button>`}
+
+function render(){
+  const app=$('app');
+  let h=lost?`<div class="banner">Mất kết nối với người kia 😢 — tải lại trang để vào phòng lại</div>`:'';
+  if(!mode){h+=homeView()}
+  else if(view==='lobby'){h+=lobbyView()}
+  else if(view==='joining'){h+=`<h2>Đang vào phòng ${esc(roomCode)}…</h2><p class="sub">Chờ một xíu nha</p>`}
+  else if(!S.game){h+=hubView()}
+  else h+=({caro:caroView,c4:c4View,quiz:quizView,tod:todView,react:reactView})[S.game]();
+  app.innerHTML=h;
+  if(S&&S.game==='react')reactTick();
+}
+
+function homeView(){
+  const room=(new URLSearchParams(location.search).get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,4).toUpperCase();
+  const saved=localStorage.getItem('gd_local');
+  return`<h1>Game Đôi 💞</h1><p class="sub">5 trò chơi nhỏ cho hai người</p>
+  <div class="card"><label>Tên của bạn</label><input id="name" maxlength="20" value="${esc(myName())}" placeholder="VD: Bé Heo"></div>
+  ${room?`<div class="card"><h2>Được mời vào phòng <span style="color:#e8457a">${esc(room)}</span></h2><button onclick="saveName();joinRoom('${esc(room)}')">Vào chơi 💕</button></div>`:''}
+  <div class="card"><h2>🌐 Chơi online, mỗi người 1 máy</h2>
+    <button onclick="saveName();hostRoom()">Tạo phòng mới</button>
+    <div class="row" style="margin-top:6px"><input id="code" maxlength="4" placeholder="Mã phòng" style="text-transform:uppercase;margin:5px 0"><button class="alt" style="flex:.7" onclick="saveName();joinRoom($('code').value)">Vào phòng</button></div>
+  </div>
+  <div class="card"><h2>📱 Chơi chung 1 máy</h2>
+    <label>Tên người thứ hai</label><input id="name2" maxlength="20" value="${esc(localStorage.getItem('gd_name2')||'')}" placeholder="VD: Bé Mèo">
+    <button class="alt" onclick="saveName();localStorage.setItem('gd_name2',$('name2').value.trim());startLocal($('name').value.trim(),$('name2').value.trim())">Bắt đầu</button>
+    ${saved?`<button class="ghost" onclick="mode='local';me=null;S=JSON.parse(localStorage.getItem('gd_local'));render()">Chơi tiếp ván cũ</button>`:''}
+  </div>`;
+}
+function saveName(){const n=$('name').value.trim();if(n)localStorage.setItem('gd_name',n)}
+function lobbyView(){
+  const link=location.origin+location.pathname+'?room='+roomCode;
+  return`<h2>Phòng đã tạo 🎉</h2><div class="card" style="text-align:center">
+  <p class="sub" style="margin:0">Mã phòng</p><div class="code">${roomCode}</div>
+  <p class="sub">Gửi link này cho người ấy, mở là vào chơi luôn:</p>
+  <button onclick="shareLink('${link}')">📤 Gửi link mời</button>
+  <p class="hint">${esc(link)}</p>
+  <p class="sub" style="margin-top:14px">Đang chờ người ấy vào… 💌</p></div>
+  <p class="hint">Giữ trang này mở trong lúc chơi nha.</p>`;
+}
+function shareLink(link){
+  if(navigator.share)navigator.share({title:'Game Đôi 💞',text:'Vào chơi với mình nè 💕',url:link}).catch(()=>{});
+  else navigator.clipboard.writeText(link).then(()=>alert('Đã copy link!'));
+}
+function hubView(){
+  let h=`<h1>Game Đôi 💞</h1>${scoreBar()}<div class="grid2">`;
+  for(const k in GAMES){const g=GAMES[k];h+=`<div class="game" data-a='{"t":"pick","game":"${k}"}'><div class="e">${g.e}</div><div class="t">${g.t}</div><div class="d">${g.d}</div></div>`}
+  h+=`</div><button class="ghost" style="margin-top:14px" data-a='{"t":"reset"}' data-confirm="Đặt lại điểm về 0-0?">Đặt lại điểm</button>`;
+  if(mode==='local')h+=`<button class="ghost" onclick="mode=null;S=null;render()">Thoát</button>`;
+  else h+=`<p class="hint">Phòng ${esc(roomCode)} · bạn là ${nm(me)}</p>`;
+  return h;
+}
+function turnText(g,sym){
+  if(g.win===-1)return'Hòa rồi! 🤝';
+  if(g.win!==null)return`🎉 ${nm(g.win)} thắng!`;
+  return mode==='local'?`Lượt của ${nm(g.turn)} ${sym[g.turn]}`:(g.turn===me?`Tới lượt bạn ${sym[g.turn]}`:`Chờ ${nm(g.turn)} đi…`);
+}
+function caroView(){
+  const g=S.g;
+  let h=`${scoreBar()}<h2>⭕ Cờ caro</h2><div class="status">${turnText(g,['✕','◯'])}</div><div class="board" style="grid-template-columns:repeat(${CW},1fr)">`;
+  g.b.forEach((v,i)=>{h+=`<div class="${v===null?'':v?'O':'X'}${i===g.last?' last':''}" data-a='{"t":"caro","i":${i}}'>${v===null?'':v?'◯':'✕'}</div>`});
+  return h+`</div>${g.win!==null?`<button data-a='{"t":"again"}'>Chơi ván mới</button>`:''}${backBtn()}`;
+}
+function c4View(){
+  const g=S.g;
+  let h=`${scoreBar()}<h2>🟡 Thả bi 4</h2><div class="status">${turnText(g,['🟡','🔵'])}</div><div class="c4">`;
+  g.b.forEach((v,i)=>{h+=`<div class="${v===null?'':'p'+v}${i===g.last?' last':''}" data-a='{"t":"c4","i":${i%C4W}}'></div>`});
+  return h+`</div><p class="hint">Chạm vào cột để thả bi</p>${g.win!==null?`<button data-a='{"t":"again"}'>Chơi ván mới</button>`:''}${backBtn()}`;
+}
+function quizView(){
+  const g=S.g,[q,opts]=QUIZ[g.q],s=g.subj,o=1-s;
+  let h=`${scoreBar()}<h2>💭 Hiểu nhau không?</h2><div class="card"><div style="text-align:center"><span class="tag">Câu hỏi về ${nm(s)}</span></div><div class="big">${esc(q)}</div>`;
+  const list=(t,fn)=>opts.map((x,i)=>`<button class="opt ${fn?fn(i):''}" ${t?`data-a='{"t":"${t}","o":${i}}'`:'disabled'}>${esc(x)}</button>`).join('');
+  if(g.phase==='answer'){
+    if(canAct(s))h+=`<p class="sub">${mode==='local'?`${nm(s)} chọn bí mật, ${nm(o)} đừng nhìn nha 🙈`:'Chọn câu trả lời thật của bạn (người kia không thấy đâu)'}</p>`+list('qa');
+    else h+=`<p class="sub">${nm(s)} đang trả lời bí mật… 🤫</p>`;
+  }else if(g.phase==='guess'){
+    if(canAct(o))h+=`<p class="sub">${mode==='local'?`Đưa máy cho ${nm(o)} nè! `:''}${nm(o)} đoán xem ${nm(s)} đã chọn gì?</p>`+list('qg');
+    else h+=`<p class="sub">Đã trả lời xong! Chờ ${nm(o)} đoán… 👀</p>`;
+  }else{
+    const ok=g.guess===g.ans;
+    h+=`<div class="status">${ok?`🎉 Chuẩn luôn! ${nm(o)} +1`:`😜 Sai rồi! ${nm(s)} chọn khác kìa`}</div>`+list(null,i=>i===g.ans?'ok':i===g.guess?'bad':'');
+    h+=`<button data-a='{"t":"qn"}'>Câu tiếp theo →</button>`;
+  }
+  return h+`</div>${backBtn()}`;
+}
+function todView(){
+  const g=S.g,t=g.turn;
+  let h=`${scoreBar()}<h2>🎲 Thật hay Thách</h2><div class="card"><div class="status">Lượt của ${nm(t)}</div>`;
+  if(!g.kind){
+    if(canAct(t))h+=`<div class="row"><button data-a='{"t":"tod","k":"truth"}'>💬 Thật</button><button class="alt" data-a='{"t":"tod","k":"dare"}'>🔥 Thách</button></div>`;
+    else h+=`<p class="sub">Chờ ${nm(t)} chọn Thật hay Thách…</p>`;
+  }else{
+    h+=`<div style="text-align:center"><span class="tag">${g.kind==='truth'?'💬 THẬT':'🔥 THÁCH'}</span></div><div class="big">${esc(g.text)}</div>`;
+    if(canAct(1-t))h+=`<p class="sub">${nm(1-t)} chấm điểm nha:</p><div class="row"><button data-a='{"t":"todDone","ok":true}'>✅ Làm rồi (+1)</button><button class="ghost" data-a='{"t":"todDone","ok":false}'>🙈 Bỏ qua</button></div>`;
+    else h+=`<p class="sub">Làm xong thì ${nm(1-t)} sẽ chấm điểm cho bạn 😉</p>`;
+  }
+  return h+`</div>${backBtn()}`;
+}
+
+// --- Đấu phản xạ: mỗi máy tự đo thời gian bấm của mình nên mạng chậm không ảnh hưởng ---
+let rLocal={round:-1,goAt:0,go:false,sent:[false,false],timers:[]};
+function reactView(){
+  const g=S.g;
+  const half=(p,flip)=>{
+    let cls='wait',txt='Chờ…',sm='Bấm khi màn hình chuyển xanh';
+    if(g.phase==='idle'){cls='done';txt=nm(p);sm='Sẵn sàng?'}
+    else if(g.phase==='wait'){if(rLocal.round===g.round&&rLocal.go){cls='go';txt='BẤM!'}if(rLocal.sent[p])sm='Đã bấm, chờ người kia…'}
+    else{cls='done';const r=g.res[p];txt=g.winner===p?'🏆 Thắng!':g.winner===-1?'Hòa':'Thua 😝';sm=r===null?'':r<0?'Bấm sớm quá!':r>=9999?'Không bấm':r+' ms'}
+    return`<div class="half ${cls}${flip?' flip':''}" data-tap="${p}">${txt}<small>${nm(p)} · ${sm}</small></div>`;
+  };
+  let h='<div class="duel">';
+  if(mode==='local')h+=half(1,true)+half(0,false);
+  else h+=half(me,false);
+  h+='</div>';
+  if(g.phase!=='wait')h+=`<div class="duelbar card">${g.phase==='idle'?`<p class="sub" style="margin:0 0 6px">${mode==='local'?'Mỗi người giữ 1 đầu điện thoại.':'Hai máy cùng chờ.'} Màn hình xanh thì bấm thật nhanh, bấm sớm là thua!</p>`:''}<button data-a='{"t":"rstart"}'>${g.phase==='idle'?'Bắt đầu':'Chơi lại'} ⚡</button>${backBtn()}<div style="text-align:center;font-weight:700">${nm(0)} ${S.score[0]} – ${S.score[1]} ${nm(1)}</div></div>`;
+  return h;
+}
+function reactTick(){
+  const g=S.g;
+  if(g.phase!=='wait'||rLocal.round===g.round)return;
+  rLocal.timers.forEach(clearTimeout);
+  rLocal={round:g.round,goAt:0,go:false,sent:[false,false],timers:[]};
+  const mine=mode==='local'?[0,1]:[me];
+  rLocal.timers.push(setTimeout(()=>{rLocal.go=true;rLocal.goAt=performance.now();if(navigator.vibrate)navigator.vibrate(60);render()},g.delay));
+  rLocal.timers.push(setTimeout(()=>mine.forEach(p=>{if(!rLocal.sent[p])tap(p,9999)}),g.delay+3000));
+}
+function tap(p,force){
+  const g=S&&S.game==='react'&&S.g;
+  if(!g||g.phase!=='wait'||rLocal.round!==g.round||rLocal.sent[p])return;
+  rLocal.sent[p]=true;
+  const ms=force??(rLocal.go?Math.round(performance.now()-rLocal.goAt):-1);
+  act({t:'rtap',round:g.round,ms,p});
+  render();
+}
+
+// ===== Sự kiện =====
+document.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('[data-tap]');
+  if(t&&S&&S.game==='react'){e.preventDefault();const p=+t.dataset.tap;if(canAct(p))tap(p)}
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
+  if(el.dataset.confirm&&!confirm(el.dataset.confirm))return;
+  const a=JSON.parse(el.dataset.a);
+  if(mode==='local'&&a.t==='qg')a.p=1-S.g.subj;
+  act(a);
+});
+render();
+</script>
+</body>
+</html>
