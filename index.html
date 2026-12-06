@@ -2,63 +2,100 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cut,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#e8457a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Game Đôi">
 <title>Game Đôi 💞</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💞</text></svg>">
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/mqtt@5.17.0/dist/mqtt.min.js"></script>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(160deg,#fff0f5,#ffe3ec 60%,#ffd6e4);color:#3a1d2b;min-height:100vh;min-height:100dvh}
-#app{max-width:520px;margin:0 auto;padding:16px 14px 40px}
-h1{font-size:28px;margin:8px 0 4px;text-align:center}
-h2{font-size:21px;margin:6px 0 12px;text-align:center}
-.sub{text-align:center;color:#8a5a6e;margin:0 0 16px;font-size:14px}
-.card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 4px 18px #e8457a22;margin-bottom:14px}
-button{font:inherit;border:0;border-radius:14px;padding:13px 16px;font-weight:600;cursor:pointer;background:#e8457a;color:#fff;width:100%;margin:5px 0;font-size:16px}
-button.alt{background:#fff;color:#e8457a;border:2px solid #e8457a}
-button.ghost{background:#f6e6ec;color:#7a3f57}
+:root{--pink:#e8457a;--pink2:#ff7aa8;--blue:#3b82f6;--ink:#3a1d2b;--soft:#8a5a6e}
+html,body{margin:0;min-height:100%}
+body{font-family:"Baloo 2",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(165deg,#fff3f8 0%,#ffe1ec 55%,#ffd0e2 100%) fixed;color:var(--ink);min-height:100dvh;overflow-x:hidden}
+#bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+#bg span{position:absolute;bottom:-40px;font-size:22px;opacity:.25;animation:float linear infinite}
+@keyframes float{to{transform:translateY(-115vh) rotate(25deg)}}
+#app{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px 40px}
+h1{font-size:34px;margin:6px 0 0;text-align:center;font-weight:800;background:linear-gradient(90deg,var(--pink),#a855f7);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:22px;margin:4px 0 10px;text-align:center;font-weight:800}
+.sub{text-align:center;color:var(--soft);margin:0 0 14px;font-size:15px;line-height:1.35}
+.card{background:#ffffffe8;backdrop-filter:blur(6px);border-radius:22px;padding:16px;box-shadow:0 6px 22px #e8457a22;margin-bottom:14px}
+button{font:inherit;border:0;border-radius:16px;padding:12px 16px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--pink),var(--pink2));color:#fff;width:100%;margin:5px 0;font-size:17px;box-shadow:0 4px 12px #e8457a44;transition:transform .08s}
+button:active{transform:scale(.97)}
+button.alt{background:#fff;color:var(--pink);border:2px solid var(--pink);box-shadow:none}
+button.ghost{background:#f8e6ee;color:#7a3f57;box-shadow:none}
 button:disabled{opacity:.45}
-input{font:inherit;width:100%;padding:12px;border-radius:12px;border:2px solid #f2c2d3;margin:4px 0 10px;font-size:16px}
-label{font-size:13px;color:#8a5a6e;font-weight:600}
+input{font:inherit;width:100%;padding:11px 12px;border-radius:14px;border:2px solid #f2c2d3;margin:4px 0 8px;font-size:17px;background:#fff}
+input:focus{outline:none;border-color:var(--pink)}
+label{font-size:14px;color:var(--soft);font-weight:700}
 .row{display:flex;gap:8px}.row>*{flex:1}
-.score{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:16px;padding:10px 14px;margin-bottom:12px;box-shadow:0 2px 10px #e8457a1a;font-weight:600}
-.score .p{display:flex;align-items:center;gap:6px;max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.score b{font-size:22px;color:#e8457a}
-.dot{width:12px;height:12px;border-radius:50%;flex:none}
-.c0{background:#e8457a}.c1{background:#3b82f6}
+.avs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
+.avs span{font-size:26px;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#fff4f8;cursor:pointer;border:2px solid transparent}
+.avs span.on{border-color:var(--pink);background:#ffe3ec}
+.score{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:20px;padding:8px 12px;margin-bottom:10px;box-shadow:0 3px 12px #e8457a1f;font-weight:700}
+.score .p{display:flex;align-items:center;gap:6px;max-width:40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:4px 8px;border-radius:14px;transition:background .2s}
+.score .p.on{background:#ffe3ec;box-shadow:0 0 0 2px var(--pink) inset}
+.score .p.on1{background:#e3eeff;box-shadow:0 0 0 2px var(--blue) inset}
+.score .av{font-size:24px}
+.score b{font-size:26px;color:var(--pink)}
+.pill{text-align:center;font-size:13px;font-weight:700;margin:-2px 0 10px;color:var(--soft)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.game{background:#fff;border-radius:18px;padding:16px 10px;text-align:center;box-shadow:0 3px 12px #e8457a1f;cursor:pointer;border:2px solid transparent}
-.game:active{border-color:#e8457a}
-.game .e{font-size:38px}.game .t{font-weight:700;margin-top:4px}.game .d{font-size:12px;color:#8a5a6e;margin-top:2px}
-.status{text-align:center;font-weight:700;margin:8px 0 10px;min-height:24px}
-.board{display:grid;gap:2px;background:#f2c2d3;padding:2px;border-radius:10px;margin:0 auto;touch-action:manipulation}
-.board div{background:#fffafc;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(5vw,22px);cursor:pointer}
-.board .X{color:#e8457a}.board .O{color:#3b82f6}.board .last{background:#fff1b8}
-.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#e8457a;padding:8px;border-radius:14px}
-.c4 div{aspect-ratio:1;border-radius:50%;background:#fff0f5;cursor:pointer}
-.c4 .p0{background:#ffd23f}.c4 .p1{background:#3b82f6}.c4 .last{box-shadow:0 0 0 3px #fff inset}
-.opt{background:#fff;color:#3a1d2b;border:2px solid #f2c2d3;text-align:left}
+.game{border-radius:20px;padding:14px 10px;text-align:center;cursor:pointer;color:#fff;box-shadow:0 5px 14px #0000001f;transition:transform .1s}
+.game:active{transform:scale(.96)}
+.game .e{font-size:40px;line-height:1.1}.game .t{font-weight:800;font-size:17px;margin-top:2px}.game .d{font-size:12.5px;opacity:.92;line-height:1.25}
+.status{text-align:center;font-weight:800;margin:6px 0 10px;min-height:26px;font-size:18px}
+.board{display:grid;gap:2px;background:#f2c2d3;padding:3px;border-radius:12px;margin:0 auto;touch-action:manipulation}
+.board div{background:#fffafc;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:min(5.4vw,24px);cursor:pointer;line-height:1}
+.board .X{color:var(--pink)}.board .O{color:var(--blue)}.board .last{background:#fff1b8}
+.pop{animation:pop .25s ease-out;display:inline-block}
+@keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;background:linear-gradient(135deg,var(--pink),#c0306b);padding:9px;border-radius:18px}
+.c4 div{aspect-ratio:1;border-radius:50%;background:#fff0f5;cursor:pointer;box-shadow:inset 0 3px 5px #0003}
+.c4 .p0{background:radial-gradient(circle at 35% 35%,#fff2a8,#ffc81f)}.c4 .p1{background:radial-gradient(circle at 35% 35%,#a9cbff,#2f6fe0)}
+.c4 .last{animation:drop .35s ease-in}
+@keyframes drop{0%{transform:translateY(-300%)}80%{transform:translateY(8%)}100%{transform:none}}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mem div{aspect-ratio:1;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:min(10vw,44px);cursor:pointer;background:linear-gradient(135deg,#ff9ec0,#c26bff);box-shadow:0 4px 10px #0002}
+.mem div.f{background:#fff;animation:pop .25s}
+.mem div.o0{box-shadow:0 0 0 3px var(--pink) inset;opacity:.75}.mem div.o1{box-shadow:0 0 0 3px var(--blue) inset;opacity:.75}
+.opt{background:#fff;color:var(--ink);border:2px solid #f2c2d3;text-align:left;box-shadow:none;font-weight:600}
 .opt.ok{background:#d9f7e3;border-color:#22a35a}.opt.bad{background:#ffe0e0;border-color:#e23}
-.big{font-size:20px;text-align:center;line-height:1.45;font-weight:600;padding:22px 12px}
-.tag{display:inline-block;padding:3px 10px;border-radius:99px;background:#ffe3ec;color:#c22d63;font-size:12px;font-weight:700}
-.code{font-size:40px;letter-spacing:8px;font-weight:800;text-align:center;color:#e8457a}
-.banner{position:fixed;left:0;right:0;top:0;background:#e23;color:#fff;text-align:center;padding:8px;font-weight:600;z-index:9}
+.big{font-size:22px;text-align:center;line-height:1.4;font-weight:700;padding:18px 8px}
+.tag{display:inline-block;padding:2px 12px;border-radius:99px;background:#ffe3ec;color:#c22d63;font-size:13px;font-weight:800}
+.code{font-size:46px;letter-spacing:8px;font-weight:800;text-align:center;color:var(--pink);line-height:1.1}
+.rps{display:flex;gap:10px}.rps button{font-size:44px;padding:14px 0}
+.vs{display:flex;justify-content:center;align-items:center;gap:18px;font-size:50px;margin:6px 0}
+.vs small{font-size:16px;font-weight:800;color:var(--soft)}
 .duel{position:fixed;inset:0;display:flex;flex-direction:column;z-index:5}
-.half{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:26px;font-weight:800;text-align:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:10px}
-.half small{font-size:15px;font-weight:600;opacity:.9;margin-top:6px}
+.half{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:30px;font-weight:800;text-align:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:10px}
+.half small{font-size:16px;font-weight:600;opacity:.92;margin-top:4px}
 .half+.half{border-top:4px solid #fff}
 .half.flip{transform:rotate(180deg)}
 .wait{background:#b5345f}.go{background:#22a35a}.done{background:#6b4a5a}
-.duelbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(80vw,360px)}
-.hint{font-size:13px;color:#8a5a6e;text-align:center;margin-top:8px}
+.duelbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:min(86vw,360px)}
+.hint{font-size:13.5px;color:var(--soft);text-align:center;margin-top:8px}
+.dots::after{content:'';animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.conf{position:fixed;top:-30px;z-index:30;pointer-events:none;font-size:24px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.3}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a1d2b;color:#fff;padding:10px 16px;border-radius:14px;z-index:40;font-weight:600;max-width:90vw;text-align:center}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px}
+.topbar h1{margin:0}
+.topbar button,.topbar i{width:52px;padding:6px 0;font-size:16px;margin:0;flex:none}
 </style>
 </head>
 <body>
+<div id="bg"></div>
 <div id="app"></div>
 <script>
-// ===== Dữ liệu =====
+// ===================== NỘI DUNG =====================
+const AVS=['🐷','🐱','🐶','🐰','🐻','🦊','🐼','🐸','🐥','🦄','🐨','🐯'];
 const QUIZ=[
 ["Nếu được ăn một món suốt tuần, mình sẽ chọn?",["Lẩu","Phở / bún","Đồ nướng","Cơm nhà"]],
 ["Buổi hẹn lý tưởng của mình là?",["Ngồi cafe tám chuyện","Đi xem phim","Đi chơi xa","Ở nhà nấu ăn cùng nhau"]],
@@ -81,8 +118,19 @@ const QUIZ=[
 ["Mình hay tiêu tiền nhất vào?",["Ăn uống","Quần áo / mỹ phẩm","Đồ công nghệ / game","Đi chơi"]],
 ["Kỷ niệm mình nhớ nhất khi bên nhau?",["Lần đầu gặp","Lần đầu nắm tay","Một chuyến đi chơi","Một ngày bình thường mà vui"]],
 ["Mình thích ăn vặt món gì nhất?",["Bánh tráng trộn","Trà sữa, bánh ngọt","Xiên que, đồ chiên","Trái cây"]],
-["Nếu cãi nhau, cách dỗ mình hiệu quả nhất?",["Ôm một cái","Mua đồ ăn","Xin lỗi thật lòng","Để mình yên một lúc"]],
+["Cách dỗ mình hiệu quả nhất?",["Ôm một cái","Mua đồ ăn","Xin lỗi thật lòng","Để mình yên một lúc"]],
+["Màu mình thích nhất?",["Hồng / đỏ","Xanh dương","Đen / trắng","Vàng / cam"]],
+["Việc đầu tiên mình làm khi thức dậy?",["Xem điện thoại","Đi vệ sinh","Nằm thêm 5 phút","Uống nước"]],
+["Việc nhà mình ghét nhất?",["Rửa bát","Giặt đồ","Lau nhà","Nấu ăn"]],
+["Được nghỉ 1 tháng, mình sẽ?",["Đi du lịch","Ngủ bù","Học cái gì đó mới","Về quê"]],
+["Mình hay dỗi nhất khi?",["Bị bỏ quên","Bị trêu","Đói","Mệt"]],
+["Đám cưới mơ ước của mình?",["Hoành tráng","Nhỏ xinh ấm cúng","Ở bãi biển","Chưa nghĩ tới"]],
+["Mình lướt điện thoại nhiều nhất cho?",["Mạng xã hội","Video ngắn","Nhắn tin","Game"]],
+["Nếu là con vật, mình sẽ là?",["Mèo lười","Cún năng động","Gấu ham ăn","Chim tự do"]],
+["Điều mình tự tin nhất ở bản thân?",["Ngoại hình","Tính cách","Sự thông minh","Sự chăm chỉ"]],
+["Ngày nào trong tuần mình thích nhất?",["Thứ Sáu","Thứ Bảy","Chủ Nhật","Ngày nào có người ấy"]],
 ];
+const PAIRS=[["Biển","Núi"],["Trà sữa","Cà phê"],["Chó","Mèo"],["Sáng sớm","Đêm khuya"],["Xem phim ở rạp","Xem phim ở nhà"],["Đồ ngọt","Đồ cay"],["Mùa hè","Mùa đông"],["Nhắn tin","Gọi điện"],["Du lịch tự túc","Đi tour"],["Nhà hàng sang","Quán vỉa hè"],["Phim kinh dị","Phim hài"],["Pizza","Phở"],["Quà bất ngờ","Quà tự chọn"],["Thành phố","Vùng quê"],["Ngủ nướng","Dậy sớm tập thể dục"],["Hẹn hò ở nhà","Hẹn hò bên ngoài"],["Trời mưa","Trời nắng"],["Karaoke","Chơi game"],["Chụp thật nhiều ảnh","Chỉ ngắm thôi"],["Tiết kiệm","Tận hưởng"],["Yêu từ cái nhìn đầu","Lâu ngày sinh tình"],["Nấu ăn","Rửa bát"],["Nhạc buồn","Nhạc sôi động"],["Nhà phố","Chung cư"],["Đọc sách","Xem phim"],["Lẩu","Nướng"],["Sinh nhật đông vui","Sinh nhật chỉ hai đứa"],["Trà đá vỉa hè","Cafe sang chảnh"],["Tết ở nhà","Tết đi du lịch"],["Ôm","Thơm má"],["Nói “thương”","Nói “yêu”"],["Áo đôi","Không cần áo đôi"],["Công khai","Giữ kín"],["Bánh mì","Xôi"],["Phim Hàn","Phim Âu Mỹ"],["Bình minh","Hoàng hôn"],["Đi bộ dạo phố","Chạy xe hóng gió"],["Con trai","Con gái"],["Ăn cơm nhà","Ăn ngoài"],["Thú bông","Hoa tươi"]];
 const TRUTH=[
 "Ấn tượng đầu tiên của bạn về người kia là gì?","Điều gì ở người kia khiến bạn “đổ” nhất?","Kể một lần bạn ghen mà chưa từng nói ra.",
 "Thói quen nào của người kia làm bạn thấy dễ thương nhất?","Thói quen nào của người kia khiến bạn hơi khó chịu?","Nếu quay lại ngày đầu quen nhau, bạn sẽ làm gì khác?",
@@ -91,6 +139,9 @@ const TRUTH=[
 "Bạn “lụy” người kia mức mấy trên thang 10?","Lần nào bạn thấy tự hào về người kia nhất?","Đoạn tin nhắn cũ nào của hai đứa bạn nhớ nhất?",
 "Bạn thích người kia mặc kiểu đồ nào nhất?","Điều gì khiến bạn cảm thấy được yêu nhất?","Bạn đã từng nói dối người kia chuyện gì nhỏ nhỏ chưa?",
 "Bạn thích nhất bức ảnh chụp chung nào? Vì sao?","Nếu được tặng người kia một thứ không giới hạn tiền, bạn tặng gì?",
+"Lần đầu bạn biết mình thích người kia là khi nào?","Bạn từng “soi” mạng xã hội của người kia chưa? Thấy gì?","Việc nhỏ nào người kia làm mà bạn nhớ mãi?",
+"Bạn sợ điều gì nhất trong mối quan hệ này?","Bạn từng nói “không sao” nhưng thật ra là có sao chưa?","Bạn muốn người kia thay đổi một điều nhỏ, đó là gì?",
+"Bạn hình dung hai đứa 10 năm nữa thế nào?","Lời khen nào của người kia khiến bạn vui nhất?","Bài hát nào khiến bạn nghĩ tới người kia?","Điều gì ở bản thân bạn mong người kia hiểu hơn?",
 ];
 const DARE=[
 "Nhìn vào mắt người kia 20 giây, không được cười.","Khen người kia 5 điều liên tục, không được lặp.","Nhắn cho người kia một tin thật sến ngay bây giờ.",
@@ -100,18 +151,28 @@ const DARE=[
 "Kể lại ngày hai đứa gặp nhau như MC đọc bản tin.","Làm một câu thơ tặng người kia ngay bây giờ.","Gọi người kia bằng biệt danh siêu sến tới hết ván.",
 "Nhảy 10 giây một điệu bất kỳ.","Gửi người kia một voice nói điều bạn biết ơn họ.","Kể 3 điều bạn muốn làm cùng người kia trước cuối năm.",
 "Để người kia xem 5 ảnh gần nhất trong máy bạn.","Gửi người kia một sticker / meme giống họ nhất.",
+"Chụp một tấm selfie chung thật lầy, đặt làm hình nền 1 ngày.","Nói 3 điều bạn thích ở người kia bằng tiếng Anh.","Diễn lại cảnh tỏ tình (hoặc cảnh bạn mơ được tỏ tình).",
+"Kể tên 5 món người kia thích ăn trong 15 giây.","Để người kia vẽ một hình lên tay bạn (ở xa: vẽ rồi gửi ảnh cho nhau).","Đọc to tin nhắn đầu tiên hai đứa nhắn cho nhau.",
+"Làm hình trái tim theo 3 cách khác nhau.","Giả giọng hoạt hình nói “thương bạn”.","Hứa một điều với người kia và làm trong tuần này.","Đăng một story về người kia (hoặc hẹn ngày đăng).",
 ];
+const MEM=['💖','🌹','🍓','🧸','🍰','🎀','🌙','🍑'];
+const RPS=['✊','✋','✌️'];
 const GAMES={
-caro:{e:"⭕",t:"Cờ caro",d:"5 con liên tiếp là thắng"},
-c4:{e:"🟡",t:"Thả bi 4",d:"Xếp 4 viên thẳng hàng"},
-quiz:{e:"💭",t:"Hiểu nhau không?",d:"Đoán câu trả lời của người kia"},
-tod:{e:"🎲",t:"Thật hay Thách",d:"Câu hỏi & thử thách cặp đôi"},
-react:{e:"⚡",t:"Đấu phản xạ",d:"Ai bấm nhanh hơn?"},
+caro:{e:"⭕",t:"Cờ caro",d:"5 con liên tiếp là thắng",c:"#ff6b9a,#e8457a"},
+c4:{e:"🟡",t:"Thả bi 4",d:"Xếp 4 viên thẳng hàng",c:"#ffb547,#ff7a45"},
+mem:{e:"🃏",t:"Lật hình",d:"Tìm cặp hình giống nhau",c:"#b16cff,#7c4dff"},
+rps:{e:"✌️",t:"Oẳn tù tì",d:"Ai thắng 2 ván trước",c:"#4fc3f7,#3b82f6"},
+quiz:{e:"💭",t:"Hiểu nhau không?",d:"Đoán câu trả lời của người kia",c:"#ff8fb1,#ff5e8a"},
+sync:{e:"💞",t:"Tâm đầu ý hợp",d:"Chọn giống nhau là hợp",c:"#f472b6,#a855f7"},
+tod:{e:"🎲",t:"Thật hay Thách",d:"Câu hỏi & thử thách cặp đôi",c:"#34d399,#059669"},
+react:{e:"⚡",t:"Đấu phản xạ",d:"Ai bấm nhanh hơn?",c:"#fbbf24,#f97316"},
 };
 const CW=12,C4W=7,C4H=6;
 const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const pickNew=(len,used)=>{if(used.length>=len)used.length=0;let q;do q=rnd(len);while(used.includes(q));used.push(q);return q};
 
-// ===== Luật chơi (chỉ chạy trên máy chủ phòng / chơi 1 máy) =====
+// ===================== LUẬT CHƠI (chạy trên máy chủ phòng / khi chơi 1 máy) =====================
 function winAt(b,w,h,i,need){
   const x=i%w,y=(i/w|0),v=b[i];
   for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){
@@ -122,46 +183,81 @@ function winAt(b,w,h,i,need){
   return false;
 }
 function initGame(game,s){
-  const start=s.starts=(s.starts||0)+1, first=start%2;
-  if(game==='caro')return{turn:first,b:Array(CW*CW).fill(null),last:-1,win:null};
-  if(game==='c4')return{turn:first,b:Array(C4W*C4H).fill(null),last:-1,win:null};
-  if(game==='quiz')return{subj:first,q:rnd(QUIZ.length),used:[],phase:'answer',ans:null,guess:null};
-  if(game==='tod')return{turn:first,kind:null,text:null};
-  if(game==='react')return{round:0,phase:'idle',delay:0,res:[null,null],winner:null};
+  const first=(s.starts=(s.starts||0)+1)%2;
+  s.used=s.used||{};const used=k=>(s.used[k]=s.used[k]||[]);
+  switch(game){
+    case'caro':return{turn:first,b:Array(CW*CW).fill(null),last:-1,win:null};
+    case'c4':return{turn:first,b:Array(C4W*C4H).fill(null),last:-1,win:null};
+    case'mem':return{turn:first,cards:shuffle([...MEM,...MEM]),open:[],own:Array(16).fill(null),pairs:[0,0],flips:0,win:null};
+    case'rps':return{picks:[null,null],wins:[0,0],last:null,win:null};
+    case'quiz':return{subj:first,q:pickNew(QUIZ.length,used('quiz')),phase:'answer',ans:null,guess:null};
+    case'sync':return{q:pickNew(PAIRS.length,used('sync')),picks:[null,null],reveal:false,hits:0,total:0};
+    case'tod':return{turn:first,kind:null,text:null};
+    case'react':return{round:0,phase:'idle',delay:0,res:[null,null],winner:null};
+  }
 }
-function turnOf(s){const g=s.g;if(!g)return 0;if(s.game==='quiz')return g.phase==='answer'?g.subj:1-g.subj;return g.turn??0}
+function turnOf(s){
+  const g=s.g;if(!g)return 0;
+  if(s.game==='quiz')return g.phase==='answer'?g.subj:1-g.subj;
+  if(s.game==='rps'||s.game==='sync')return g.picks[0]===null?0:1;
+  return g.turn??0;
+}
 function reduce(s,a,p){
   const g=s.g;
   switch(a.t){
-    case'pick':s.game=a.game;s.g=initGame(a.game,s);break;
+    case'pick':if(GAMES[a.game]){s.game=a.game;s.g=initGame(a.game,s)}break;
     case'home':s.game=null;s.g=null;break;
-    case'again':s.g=initGame(s.game,s);break;
+    case'again':if(s.game)s.g=initGame(s.game,s);break;
     case'reset':s.score=[0,0];break;
     case'caro':case'c4':{
-      if(g.win!==null||p!==g.turn)break;
+      if(s.game!==a.t||g.win!==null||p!==g.turn)break;
       let i=a.i;
       if(a.t==='c4'){i=-1;for(let y=C4H-1;y>=0;y--)if(g.b[y*C4W+a.i]===null){i=y*C4W+a.i;break}}
-      if(i<0||g.b[i]!==null)break;
+      if(!(i>=0&&i<g.b.length)||g.b[i]!==null)break;
       g.b[i]=p;g.last=i;
       const[w,h,need]=a.t==='caro'?[CW,CW,5]:[C4W,C4H,4];
       if(winAt(g.b,w,h,i,need)){g.win=p;s.score[p]++}
       else if(g.b.every(v=>v!==null))g.win=-1;
       else g.turn=1-p;
       break;}
-    case'qa':if(g.phase==='answer'&&p===g.subj){g.ans=a.o;g.phase='guess'}break;
-    case'qg':if(g.phase==='guess'&&p===1-g.subj){g.guess=a.o;g.phase='reveal';if(a.o===g.ans)s.score[p]++}break;
-    case'qn':{
-      if(g.phase!=='reveal')break;
-      g.used.push(g.q);if(g.used.length>=QUIZ.length)g.used=[];
-      let q;do q=rnd(QUIZ.length);while(g.used.includes(q));
-      Object.assign(g,{subj:1-g.subj,q,phase:'answer',ans:null,guess:null});break;}
-    case'tod':if(p===g.turn&&!g.kind){g.kind=a.k;g.text=(a.k==='truth'?TRUTH:DARE)[rnd(20)]}break;
-    case'todDone':if(g.kind){if(a.ok)s.score[g.turn]++;g.turn=1-g.turn;g.kind=null;g.text=null}break;
-    case'rstart':if(g.phase!=='wait'){g.round++;g.phase='wait';g.delay=1500+rnd(3500);g.res=[null,null];g.winner=null}break;
+    case'flip':{
+      const i=a.i;
+      if(s.game!=='mem'||g.win!==null||p!==g.turn||g.open.length>=2||!(i>=0&&i<16)||g.own[i]!==null||g.open.includes(i))break;
+      g.open.push(i);
+      if(g.open.length===2){
+        g.flips++;const[x,y]=g.open;
+        if(g.cards[x]===g.cards[y]){
+          g.own[x]=g.own[y]=p;g.pairs[p]++;g.open=[];
+          if(g.own.every(o=>o!==null)){g.win=g.pairs[0]===g.pairs[1]?-1:(g.pairs[0]>g.pairs[1]?0:1);if(g.win>=0)s.score[g.win]++}
+        }
+      }
+      break;}
+    case'mhide':if(s.game==='mem'&&g.open.length===2&&a.n===g.flips){g.open=[];g.turn=1-g.turn}break;
+    case'rps':{
+      if(s.game!=='rps'||g.win!==null||g.picks[p]!==null||![0,1,2].includes(a.c))break;
+      g.picks[p]=a.c;
+      if(g.picks[0]!==null&&g.picks[1]!==null){
+        const r=(g.picks[0]-g.picks[1]+3)%3,w=r===0?-1:(r===1?0:1);
+        g.last={picks:g.picks.slice(),w};g.picks=[null,null];
+        if(w>=0&&++g.wins[w]===2){g.win=w;s.score[w]++}
+      }
+      break;}
+    case'qa':if(s.game==='quiz'&&g.phase==='answer'&&p===g.subj){g.ans=a.o;g.phase='guess'}break;
+    case'qg':if(s.game==='quiz'&&g.phase==='guess'&&p===1-g.subj){g.guess=a.o;g.phase='reveal';if(a.o===g.ans)s.score[p]++}break;
+    case'qn':if(s.game==='quiz'&&g.phase==='reveal')Object.assign(g,{subj:1-g.subj,q:pickNew(QUIZ.length,s.used.quiz),phase:'answer',ans:null,guess:null});break;
+    case'sp':
+      if(s.game!=='sync'||g.reveal||g.picks[p]!==null||![0,1].includes(a.o))break;
+      g.picks[p]=a.o;
+      if(g.picks[0]!==null&&g.picks[1]!==null){g.reveal=true;g.total++;if(g.picks[0]===g.picks[1])g.hits++}
+      break;
+    case'snext':if(s.game==='sync'&&g.reveal)Object.assign(g,{q:pickNew(PAIRS.length,s.used.sync),picks:[null,null],reveal:false});break;
+    case'tod':if(s.game==='tod'&&p===g.turn&&!g.kind){g.kind=a.k==='dare'?'dare':'truth';const L=g.kind==='truth'?TRUTH:DARE;g.text=L[rnd(L.length)]}break;
+    case'todDone':if(s.game==='tod'&&g.kind&&p!==g.turn){if(a.ok)s.score[g.turn]++;g.turn=1-g.turn;g.kind=null;g.text=null}break;
+    case'rstart':if(s.game==='react'&&g.phase!=='wait'){g.round++;g.phase='wait';g.delay=1500+rnd(3500);g.res=[null,null];g.winner=null}break;
     case'rtap':{
-      if(g.phase!=='wait'||a.round!==g.round||g.res[p]!==null)break;
+      if(s.game!=='react'||g.phase!=='wait'||a.round!==g.round||g.res[p]!==null||typeof a.ms!=='number')break;
       g.res[p]=a.ms;
-      const[r0,r1]=g.res, f0=r0!==null&&r0<0, f1=r1!==null&&r1<0;
+      const[r0,r1]=g.res,f0=r0!==null&&r0<0,f1=r1!==null&&r1<0;
       if(f0||f1||(r0!==null&&r1!==null)){
         g.phase='done';
         if(f0&&f1)g.winner=-1;else if(f0)g.winner=1;else if(f1)g.winner=0;
@@ -173,167 +269,270 @@ function reduce(s,a,p){
   return s;
 }
 
-// ===== Kết nối =====
-let mode=null;   // 'local' | 'host' | 'guest'
-let me=null;     // null khi chơi 1 máy, 0 = chủ phòng, 1 = khách
-let S=null, peer=null, conn=null, roomCode='', lost=false;
-const myName=()=>localStorage.getItem('gd_name')||'';
-const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const newState=(n0,n1)=>({names:[n0,n1],score:[0,0],game:null,g:null,starts:1});
+// ===================== KẾT NỐI ONLINE =====================
+// Hai máy nói chuyện qua máy chủ MQTT công cộng (WebSocket), chạy được trên mọi mạng 4G/wifi.
+// Máy tạo phòng giữ trạng thái ván chơi, máy khách gửi thao tác lên.
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+let mode=null;    // 'local' | 'host' | 'guest'
+let me=null;      // null = chơi 1 máy, 0 = chủ phòng, 1 = khách
+let S=null,view=null,roomCode='',brokerIdx=0,cli=null,netUp=false,peerOn=false;
+const T=t=>`couplegame-v2/${roomCode}/${t}`;
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>localStorage.setItem(k,JSON.stringify(v)),del:k=>localStorage.removeItem(k)};
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const newState=(n,av)=>({names:n,av,score:[0,0],game:null,g:null,starts:1,used:{}});
+const okAv=a=>AVS.includes(a)?a:AVS[0];
+
+function connect(bi){
+  if(!window.mqtt){toast('Không tải được phần kết nối. Kiểm tra mạng rồi tải lại trang nha.');return}
+  let ready=false,dead=false;
+  const c=mqtt.connect(BROKERS[bi],{connectTimeout:7000,reconnectPeriod:0,keepalive:20,clean:true,
+    clientId:'cg_'+Math.random().toString(36).slice(2,10),
+    will:{topic:T('p'+me),payload:'0',retain:true,qos:1}});
+  cli=c;
+  const fail=()=>{
+    if(ready||dead)return;dead=true;c.end(true);
+    if(bi+1<BROKERS.length)connect(bi+1);
+    else{toast('Không kết nối được máy chủ. Thử lại sau nha.');if(view==='joining')view='joinfail';render()}
+  };
+  c.on('connect',()=>{
+    if(!ready){ready=true;brokerIdx=bi;c.options.reconnectPeriod=2500;saveRoom()}
+    netUp=true;
+    c.subscribe([T('p'+(1-me)),T(me===0?'a':'s')],{qos:1});
+    c.publish(T('p'+me),'1',{retain:true,qos:1});
+    if(me===0)pubState();
+    else c.publish(T('a'),JSON.stringify({t:'hello',name:myName()||'Người 2',av:myAv()}),{qos:1});
+    render();
+  });
+  c.on('message',(topic,buf)=>{
+    const k=topic.split('/').pop(),txt=buf.toString();let d;
+    if(k[0]==='p'){peerOn=txt==='1';render();return}
+    try{d=JSON.parse(txt)}catch{return}
+    if(me===1&&k==='s'&&d&&d.names){S=d;if(view==='joining'||view==='joinfail')view=null;saveRoom();render()}
+    if(me===0&&k==='a'&&d){
+      if(d.t==='hello'){S.names[1]=String(d.name||'Người 2').slice(0,20);S.av[1]=okAv(d.av);peerOn=true;if(view==='lobby')view=null;sync()}
+      else if(d.t==='act'&&d.a)apply(d.a,1);
+    }
+  });
+  c.on('error',fail);
+  c.on('close',()=>{if(!ready)fail();else if(netUp){netUp=false;render()}});
+  c.on('offline',()=>{netUp=false;render()});
+}
+function pubState(){if(cli&&cli.connected)cli.publish(T('s'),JSON.stringify(S),{retain:true,qos:1})}
+function saveRoom(){if(mode==='host')LS.set('cg_host',{room:roomCode,b:brokerIdx,S});if(mode==='guest')LS.set('cg_guest',{room:roomCode,b:brokerIdx})}
 
 function act(a){
-  if(mode==='guest'){if(conn&&conn.open)conn.send({t:'act',a});return}
-  const p=mode==='host'?0:(a.p??turnOf(S));
+  sfx('tap');
+  if(mode==='guest'){
+    if(cli&&cli.connected)cli.publish(T('a'),JSON.stringify({t:'act',a}),{qos:1});
+    else toast('Đang kết nối lại, chờ xíu nha…');
+    return;
+  }
+  apply(a,mode==='host'?0:(a.p??turnOf(S)));
+}
+function apply(a,p){
   reduce(S,a,p);sync();
+  const g=S.g;
+  if(S.game==='mem'&&g.open.length===2){const n=g.flips;setTimeout(()=>{if(S&&S.game==='mem')apply({t:'mhide',n},0)},1100)}
 }
 function sync(){
-  if(mode==='host'&&conn&&conn.open)conn.send({t:'state',s:S});
-  if(mode==='local')localStorage.setItem('gd_local',JSON.stringify(S));
+  if(mode==='host'){pubState();saveRoom()}
+  if(mode==='local')LS.set('cg_local',S);
   render();
 }
-function startLocal(n0,n1){mode='local';me=null;S=newState(n0||'Người 1',n1||'Người 2');sync()}
-
-function code4(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=c[rnd(c.length)];return s}
+function code5(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=c[rnd(c.length)];return s}
 function hostRoom(){
-  if(!window.Peer)return alert('Không tải được thư viện kết nối. Kiểm tra mạng rồi thử lại nha.');
-  mode='host';me=0;roomCode=code4();S=newState(myName()||'Người 1','');
-  view='lobby';render();
-  peer=new Peer('gamedoi-'+roomCode,window.PEER_OPTS);
-  peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();hostRoom()}else{lost=true;render()}});
-  peer.on('connection',c=>{
-    if(conn&&conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),500)});return}
-    conn=c;lost=false;
-    c.on('data',d=>{
-      if(d.t==='hello'){S.names[1]=String(d.name||'Người 2').slice(0,20);view=null;sync()}
-      if(d.t==='act')reduce(S,d.a,1),sync();
-    });
-    c.on('close',()=>{lost=true;conn=null;render()});
-  });
+  mode='host';me=0;roomCode=code5();S=newState([myName()||'Người 1','…'],[myAv(),AVS[1]]);
+  view='lobby';peerOn=false;render();connect(0);
 }
-function joinRoom(code){
-  if(!window.Peer)return alert('Không tải được thư viện kết nối. Kiểm tra mạng rồi thử lại nha.');
-  code=code.trim().toUpperCase();if(code.length<4)return;
-  mode='guest';me=1;roomCode=code;view='joining';render();
-  peer=new Peer(undefined,window.PEER_OPTS);
-  peer.on('open',()=>{
-    conn=peer.connect('gamedoi-'+code,{reliable:true});
-    conn.on('open',()=>{lost=false;conn.send({t:'hello',name:myName()||'Người 2'})});
-    conn.on('data',d=>{
-      if(d.t==='state'){S=d.s;view=null;render()}
-      if(d.t==='full'){alert('Phòng này đã đủ 2 người rồi.');location.href=location.pathname}
-    });
-    conn.on('close',()=>{lost=true;render()});
-  });
-  peer.on('error',e=>{
-    if(e.type==='peer-unavailable'){alert('Không tìm thấy phòng '+code+'. Kiểm tra lại mã nha.');location.href=location.pathname}
-    else{lost=true;render()}
-  });
+function resumeHost(){const h=LS.get('cg_host');mode='host';me=0;roomCode=h.room;S=h.S;view=null;render();connect(h.b||0)}
+function joinRoom(code,b){
+  code=String(code||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+  if(code.length<4)return toast('Nhập mã phòng nha');
+  mode='guest';me=1;roomCode=code;view='joining';render();connect(+b||0);
+}
+function leave(){
+  if(cli){const c=cli;try{c.publish(T('p'+me),'0',{retain:true,qos:1});setTimeout(()=>c.end(),300)}catch{}}
+  if(mode==='host')LS.del('cg_host');if(mode==='guest')LS.del('cg_guest');
+  cli=null;mode=null;S=null;view=null;netUp=false;history.replaceState(null,'',location.pathname);render();
+}
+function startLocal(){
+  mode='local';me=null;
+  S=newState([myName()||'Người 1',LS.get('cg_name2','')||'Người 2'],[myAv(),okAv(LS.get('cg_av2',AVS[1]))]);sync();
 }
 
-// ===== Giao diện =====
-let view=null; // 'lobby' | 'joining' | null
-const $=id=>document.getElementById(id);
-const nm=p=>esc(S.names[p]||'…');
-const canAct=p=>mode==='local'||me===p;
-function scoreBar(){
-  return`<div class="score"><div class="p"><span class="dot c0"></span>${nm(0)}</div><div><b>${S.score[0]}</b> 💞 <b>${S.score[1]}</b></div><div class="p"><span>${nm(1)}</span><span class="dot c1"></span></div></div>`;
+// ===================== HIỆU ỨNG: âm thanh, pháo hoa, thông báo =====================
+let actx=null,muted=LS.get('cg_mute',false);
+function sfx(kind){
+  if(muted)return;
+  try{
+    actx=actx||new(window.AudioContext||window.webkitAudioContext)();
+    const notes={tap:[[660,.05]],win:[[523,.1],[659,.1],[784,.1],[1047,.25]],go:[[880,.15]],bad:[[220,.25]]}[kind];
+    let t=actx.currentTime;
+    for(const[f,d]of notes){const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d);t+=d*.8}
+  }catch{}
 }
-function backBtn(){return`<button class="ghost" data-a='{"t":"home"}'>← Về danh sách trò chơi</button>`}
+function burst(){
+  sfx('win');if(navigator.vibrate)navigator.vibrate([40,40,80]);
+  const E=['💖','🎉','✨','💕','🌸','⭐'];
+  for(let i=0;i<34;i++){const s=document.createElement('span');s.className='conf';s.textContent=E[rnd(E.length)];s.style.left=rnd(100)+'vw';s.style.animationDelay=(Math.random()*.5)+'s';s.style.fontSize=(18+rnd(18))+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),2600)}
+}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+(function bg(){const b=document.getElementById('bg'),E=['💗','💕','💖','🌸'];for(let i=0;i<12;i++){const s=document.createElement('span');s.textContent=E[i%4];s.style.left=rnd(100)+'%';s.style.animationDuration=(12+rnd(14))+'s';s.style.animationDelay=(-rnd(20))+'s';b.appendChild(s)}})();
+
+// ===================== GIAO DIỆN =====================
+const $=id=>document.getElementById(id);
+const myName=()=>LS.get('cg_name','');
+const myAv=()=>okAv(LS.get('cg_av',AVS[0]));
+const nm=p=>esc(S.names[p]||'…');
+const who=p=>`${S.av[p]} ${nm(p)}`;
+const canAct=p=>mode==='local'||me===p;
+let lastSum=null,lastHits=null;
+
+function scoreBar(active){
+  const cls=p=>active===p?(p?'on1':'on'):'';
+  return`<div class="score"><div class="p ${cls(0)}"><span class="av">${S.av[0]}</span>${nm(0)}</div><div><b>${S.score[0]}</b> 💞 <b style="color:var(--blue)">${S.score[1]}</b></div><div class="p ${cls(1)}"><span>${nm(1)}</span><span class="av">${S.av[1]}</span></div></div>`+pill();
+}
+function pill(){
+  if(mode==='local'||!mode)return'';
+  const o=1-me;
+  if(!netUp)return`<div class="pill">🔴 Đang kết nối<span class="dots"></span></div>`;
+  return`<div class="pill">${peerOn?`🟢 ${nm(o)} đang online`:`⚪ ${S.names[o]==='…'?'Chưa có ai vào':nm(o)+' đang offline'}`} · phòng ${esc(roomCode)}</div>`;
+}
+const backBtn=()=>`<button class="ghost" data-a='{"t":"home"}'>← Về sảnh trò chơi</button>`;
+const againBtn=g=>g.win!==null?`<button data-a='{"t":"again"}'>Chơi ván mới 🔁</button>`:'';
 
 function render(){
-  const app=$('app');
-  let h=lost?`<div class="banner">Mất kết nối với người kia 😢 — tải lại trang để vào phòng lại</div>`:'';
-  if(!mode){h+=homeView()}
-  else if(view==='lobby'){h+=lobbyView()}
-  else if(view==='joining'){h+=`<h2>Đang vào phòng ${esc(roomCode)}…</h2><p class="sub">Chờ một xíu nha</p>`}
-  else if(!S.game){h+=hubView()}
-  else h+=({caro:caroView,c4:c4View,quiz:quizView,tod:todView,react:reactView})[S.game]();
-  app.innerHTML=h;
-  if(S&&S.game==='react')reactTick();
+  let h='';
+  if(!mode)h=homeView();
+  else if(view==='lobby')h=lobbyView();
+  else if(view==='joining')h=`<h1>Game Đôi 💞</h1><div class="card" style="text-align:center"><h2>Đang vào phòng ${esc(roomCode)}<span class="dots"></span></h2><p class="sub">Nếu chờ lâu, kiểm tra lại mã phòng hoặc nhờ người kia mở lại phòng nha.</p><button class="ghost" onclick="leave()">Huỷ</button></div>`;
+  else if(view==='joinfail')h=`<div class="card" style="text-align:center"><h2>Không vào được 😢</h2><p class="sub">Kiểm tra mạng rồi thử lại nha.</p><button onclick="location.reload()">Thử lại</button><button class="ghost" onclick="leave()">Về trang đầu</button></div>`;
+  else if(!S.game)h=hubView();
+  else h={caro:caroView,c4:c4View,mem:memView,rps:rpsView,quiz:quizView,sync:syncView,tod:todView,react:reactView}[S.game]();
+  $('app').innerHTML=h;
+  if(S&&view!=='lobby'){
+    const sum=S.score[0]+S.score[1],hits=S.game==='sync'?S.g.hits:null;
+    if(lastSum!==null&&(sum>lastSum||(hits!==null&&lastHits!==null&&hits>lastHits)))burst();
+    lastSum=sum;lastHits=hits;
+    if(S.game==='react')reactTick();
+  }else if(!S)lastSum=null;
 }
 
+function avPicker(id,cur){return`<div class="avs" id="${id}">${AVS.map(a=>`<span class="${a===cur?'on':''}" onclick="pickAv('${id}','${a}')">${a}</span>`).join('')}</div>`}
+function pickAv(id,a){LS.set(id==='av1'?'cg_av':'cg_av2',a);[...$(id).children].forEach(s=>s.classList.toggle('on',s.textContent===a))}
+function saveNames(){const n=$('name').value.trim();if(n)LS.set('cg_name',n);const n2=$('name2')&&$('name2').value.trim();if(n2)LS.set('cg_name2',n2)}
 function homeView(){
-  const room=(new URLSearchParams(location.search).get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,4).toUpperCase();
-  const saved=localStorage.getItem('gd_local');
-  return`<h1>Game Đôi 💞</h1><p class="sub">5 trò chơi nhỏ cho hai người</p>
-  <div class="card"><label>Tên của bạn</label><input id="name" maxlength="20" value="${esc(myName())}" placeholder="VD: Bé Heo"></div>
-  ${room?`<div class="card"><h2>Được mời vào phòng <span style="color:#e8457a">${esc(room)}</span></h2><button onclick="saveName();joinRoom('${esc(room)}')">Vào chơi 💕</button></div>`:''}
-  <div class="card"><h2>🌐 Chơi online, mỗi người 1 máy</h2>
-    <button onclick="saveName();hostRoom()">Tạo phòng mới</button>
-    <div class="row" style="margin-top:6px"><input id="code" maxlength="4" placeholder="Mã phòng" style="text-transform:uppercase;margin:5px 0"><button class="alt" style="flex:.7" onclick="saveName();joinRoom($('code').value)">Vào phòng</button></div>
+  const q=new URLSearchParams(location.search),room=(q.get('room')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,6).toUpperCase(),b=+q.get('b')||0;
+  const host=LS.get('cg_host'),guest=LS.get('cg_guest'),local=LS.get('cg_local');
+  let h=`<h1>Game Đôi 💞</h1><p class="sub">8 trò chơi nhỏ cho hai người thương nhau</p>
+  <div class="card"><label>Tên của bạn</label><input id="name" maxlength="20" value="${esc(myName())}" placeholder="VD: Bé Heo">${avPicker('av1',myAv())}</div>`;
+  if(room)h+=`<div class="card" style="text-align:center"><h2>💌 Bạn được mời vào phòng <span style="color:var(--pink)">${room}</span></h2><button onclick="saveNames();joinRoom('${room}',${b})">Vào chơi ngay 💕</button></div>`;
+  h+=`<div class="card"><h2>🌐 Online · mỗi người 1 máy</h2>
+    <button onclick="saveNames();hostRoom()">✨ Tạo phòng mới</button>
+    <div class="row" style="margin-top:4px"><input id="code" maxlength="6" placeholder="Mã phòng" style="text-transform:uppercase;margin:5px 0"><button class="alt" style="flex:.75" onclick="saveNames();joinRoom($('code').value,0)">Vào phòng</button></div>
+    ${host?`<button class="ghost" onclick="saveNames();resumeHost()">↩ Mở lại phòng ${esc(host.room)} của bạn</button>`:''}
+    ${guest&&!room?`<button class="ghost" onclick="saveNames();joinRoom('${esc(guest.room)}',${+guest.b||0})">↩ Vào lại phòng ${esc(guest.room)}</button>`:''}
   </div>
   <div class="card"><h2>📱 Chơi chung 1 máy</h2>
-    <label>Tên người thứ hai</label><input id="name2" maxlength="20" value="${esc(localStorage.getItem('gd_name2')||'')}" placeholder="VD: Bé Mèo">
-    <button class="alt" onclick="saveName();localStorage.setItem('gd_name2',$('name2').value.trim());startLocal($('name').value.trim(),$('name2').value.trim())">Bắt đầu</button>
-    ${saved?`<button class="ghost" onclick="mode='local';me=null;S=JSON.parse(localStorage.getItem('gd_local'));render()">Chơi tiếp ván cũ</button>`:''}
+    <label>Người thứ hai</label><input id="name2" maxlength="20" value="${esc(LS.get('cg_name2',''))}" placeholder="VD: Bé Mèo">${avPicker('av2',okAv(LS.get('cg_av2',AVS[1])))}
+    <button class="alt" onclick="saveNames();startLocal()">Bắt đầu</button>
+    ${local?`<button class="ghost" onclick="mode='local';me=null;S=LS.get('cg_local');render()">↩ Chơi tiếp ván cũ (${esc(local.score[0])} – ${esc(local.score[1])})</button>`:''}
   </div>`;
+  return h;
 }
-function saveName(){const n=$('name').value.trim();if(n)localStorage.setItem('gd_name',n)}
+const inviteLink=()=>location.origin+location.pathname+'?room='+roomCode+(brokerIdx?'&b='+brokerIdx:'');
 function lobbyView(){
-  const link=location.origin+location.pathname+'?room='+roomCode;
-  return`<h2>Phòng đã tạo 🎉</h2><div class="card" style="text-align:center">
+  return`<h1>Game Đôi 💞</h1><div class="card" style="text-align:center"><h2>Phòng đã tạo 🎉</h2>
   <p class="sub" style="margin:0">Mã phòng</p><div class="code">${roomCode}</div>
-  <p class="sub">Gửi link này cho người ấy, mở là vào chơi luôn:</p>
-  <button onclick="shareLink('${link}')">📤 Gửi link mời</button>
-  <p class="hint">${esc(link)}</p>
-  <p class="sub" style="margin-top:14px">Đang chờ người ấy vào… 💌</p></div>
-  <p class="hint">Giữ trang này mở trong lúc chơi nha.</p>`;
+  <p class="sub">Gửi link cho người ấy, mở là vào chơi luôn</p>
+  <button onclick="shareLink()">📤 Gửi link mời</button>
+  <p class="sub" style="margin-top:12px">${netUp?'Đang chờ người ấy vào':'Đang kết nối máy chủ'}<span class="dots"></span> 💌</p>
+  <button class="ghost" onclick="view=null;render()">Vào sảnh trước</button></div>
+  <p class="hint">Giữ trang này mở trong lúc chơi nha. Lỡ tắt thì mở lại web, bấm “Mở lại phòng”.</p>`;
 }
-function shareLink(link){
-  if(navigator.share)navigator.share({title:'Game Đôi 💞',text:'Vào chơi với mình nè 💕',url:link}).catch(()=>{});
-  else navigator.clipboard.writeText(link).then(()=>alert('Đã copy link!'));
+function shareLink(){
+  const link=inviteLink();
+  if(navigator.share)navigator.share({title:'Game Đôi 💞',text:'Vào chơi game với mình nè 💕 Mã phòng '+roomCode,url:link}).catch(()=>{});
+  else navigator.clipboard.writeText(link).then(()=>toast('Đã copy link mời!'),()=>prompt('Copy link này:',link));
 }
 function hubView(){
-  let h=`<h1>Game Đôi 💞</h1>${scoreBar()}<div class="grid2">`;
-  for(const k in GAMES){const g=GAMES[k];h+=`<div class="game" data-a='{"t":"pick","game":"${k}"}'><div class="e">${g.e}</div><div class="t">${g.t}</div><div class="d">${g.d}</div></div>`}
-  h+=`</div><button class="ghost" style="margin-top:14px" data-a='{"t":"reset"}' data-confirm="Đặt lại điểm về 0-0?">Đặt lại điểm</button>`;
-  if(mode==='local')h+=`<button class="ghost" onclick="mode=null;S=null;render()">Thoát</button>`;
-  else h+=`<p class="hint">Phòng ${esc(roomCode)} · bạn là ${nm(me)}</p>`;
+  let h=`<div class="topbar"><button class="ghost" onclick="muted=!muted;LS.set('cg_mute',muted);render()">${muted?'🔇':'🔊'}</button><h1>Game Đôi 💞</h1>${mode==='host'?`<button class="ghost" onclick="shareLink()">📤</button>`:'<i></i>'}</div>${scoreBar()}<div class="grid2">`;
+  for(const k in GAMES){const g=GAMES[k];h+=`<div class="game" style="background:linear-gradient(135deg,${g.c})" data-a='{"t":"pick","game":"${k}"}'><div class="e">${g.e}</div><div class="t">${g.t}</div><div class="d">${g.d}</div></div>`}
+  h+=`</div><div class="row" style="margin-top:12px"><button class="ghost" data-a='{"t":"reset"}' data-confirm="Đặt lại điểm về 0 – 0?">Đặt lại điểm</button><button class="ghost" onclick="if(confirm('Thoát ra trang đầu?'))leave()">Thoát</button></div>`;
   return h;
 }
 function turnText(g,sym){
   if(g.win===-1)return'Hòa rồi! 🤝';
-  if(g.win!==null)return`🎉 ${nm(g.win)} thắng!`;
-  return mode==='local'?`Lượt của ${nm(g.turn)} ${sym[g.turn]}`:(g.turn===me?`Tới lượt bạn ${sym[g.turn]}`:`Chờ ${nm(g.turn)} đi…`);
+  if(g.win!==null)return`🎉 ${who(g.win)} thắng!`;
+  return mode==='local'?`Lượt của ${who(g.turn)} ${sym[g.turn]}`:(g.turn===me?`Tới lượt bạn ${sym[g.turn]}`:`Chờ ${nm(g.turn)} đi<span class="dots"></span>`);
 }
 function caroView(){
   const g=S.g;
-  let h=`${scoreBar()}<h2>⭕ Cờ caro</h2><div class="status">${turnText(g,['✕','◯'])}</div><div class="board" style="grid-template-columns:repeat(${CW},1fr)">`;
-  g.b.forEach((v,i)=>{h+=`<div class="${v===null?'':v?'O':'X'}${i===g.last?' last':''}" data-a='{"t":"caro","i":${i}}'>${v===null?'':v?'◯':'✕'}</div>`});
-  return h+`</div>${g.win!==null?`<button data-a='{"t":"again"}'>Chơi ván mới</button>`:''}${backBtn()}`;
+  let h=`${scoreBar(g.win===null?g.turn:null)}<h2>⭕ Cờ caro</h2><div class="status">${turnText(g,['✕','◯'])}</div><div class="board" style="grid-template-columns:repeat(${CW},1fr)">`;
+  g.b.forEach((v,i)=>{h+=`<div class="${v===null?'':v?'O':'X'}${i===g.last?' last':''}" data-a='{"t":"caro","i":${i}}'><span class="${i===g.last?'pop':''}">${v===null?'':v?'◯':'✕'}</span></div>`});
+  return h+`</div>${againBtn(g)}${backBtn()}`;
 }
 function c4View(){
   const g=S.g;
-  let h=`${scoreBar()}<h2>🟡 Thả bi 4</h2><div class="status">${turnText(g,['🟡','🔵'])}</div><div class="c4">`;
+  let h=`${scoreBar(g.win===null?g.turn:null)}<h2>🟡 Thả bi 4</h2><div class="status">${turnText(g,['🟡','🔵'])}</div><div class="c4">`;
   g.b.forEach((v,i)=>{h+=`<div class="${v===null?'':'p'+v}${i===g.last?' last':''}" data-a='{"t":"c4","i":${i%C4W}}'></div>`});
-  return h+`</div><p class="hint">Chạm vào cột để thả bi</p>${g.win!==null?`<button data-a='{"t":"again"}'>Chơi ván mới</button>`:''}${backBtn()}`;
+  return h+`</div><p class="hint">Chạm vào cột để thả bi</p>${againBtn(g)}${backBtn()}`;
+}
+function memView(){
+  const g=S.g;
+  let h=`${scoreBar(g.win===null?g.turn:null)}<h2>🃏 Lật hình</h2><div class="status">${turnText(g,['',''])}</div><p class="sub" style="margin-top:-6px">Số cặp: ${who(0)} <b>${g.pairs[0]}</b> · <b>${g.pairs[1]}</b> ${who(1)}</p><div class="mem">`;
+  g.cards.forEach((c,i)=>{const up=g.open.includes(i)||g.own[i]!==null;h+=`<div class="${up?'f':''} ${g.own[i]!==null?'o'+g.own[i]:''}" data-a='{"t":"flip","i":${i}}'>${up?c:''}</div>`});
+  return h+`</div><p class="hint">Lật 2 thẻ, trùng nhau thì được lật tiếp</p>${againBtn(g)}${backBtn()}`;
+}
+function rpsView(){
+  const g=S.g;
+  let h=`${scoreBar()}<h2>✌️ Oẳn tù tì</h2><div class="card"><div class="status">${who(0)} <b style="color:var(--pink)">${g.wins[0]}</b> – <b style="color:var(--blue)">${g.wins[1]}</b> ${who(1)}</div>`;
+  if(g.last){const L=g.last;h+=`<div class="vs">${RPS[L.picks[0]]}<small>vs</small>${RPS[L.picks[1]]}</div><p class="sub">${L.w<0?'Hòa ván này!':`${who(L.w)} thắng ván này`}</p>`}
+  if(g.win!==null)h+=`<div class="big">🏆 ${who(g.win)} thắng chung cuộc!</div>`+againBtn(g);
+  else{
+    const p=mode==='local'?turnOf(S):me;
+    if(g.picks[p]===null)h+=`<p class="sub">${mode==='local'?`<b>${who(p)}</b> chọn bí mật nha, ${nm(1-p)} quay đi 🙈`:'Ra tay đi! Ai thắng 2 ván trước là thắng cả trận'}</p><div class="rps">${RPS.map((e,i)=>`<button class="alt" data-a='{"t":"rps","c":${i},"p":${p}}'>${e}</button>`).join('')}</div>`;
+    else h+=`<p class="sub">Đã chọn xong! Chờ ${nm(1-me)} ra tay<span class="dots"></span></p>`;
+  }
+  return h+`</div>${backBtn()}`;
 }
 function quizView(){
   const g=S.g,[q,opts]=QUIZ[g.q],s=g.subj,o=1-s;
-  let h=`${scoreBar()}<h2>💭 Hiểu nhau không?</h2><div class="card"><div style="text-align:center"><span class="tag">Câu hỏi về ${nm(s)}</span></div><div class="big">${esc(q)}</div>`;
+  let h=`${scoreBar(g.phase==='reveal'?null:turnOf(S))}<h2>💭 Hiểu nhau không?</h2><div class="card"><div style="text-align:center"><span class="tag">Câu hỏi về ${who(s)}</span></div><div class="big">${esc(q)}</div>`;
   const list=(t,fn)=>opts.map((x,i)=>`<button class="opt ${fn?fn(i):''}" ${t?`data-a='{"t":"${t}","o":${i}}'`:'disabled'}>${esc(x)}</button>`).join('');
   if(g.phase==='answer'){
     if(canAct(s))h+=`<p class="sub">${mode==='local'?`${nm(s)} chọn bí mật, ${nm(o)} đừng nhìn nha 🙈`:'Chọn câu trả lời thật của bạn (người kia không thấy đâu)'}</p>`+list('qa');
-    else h+=`<p class="sub">${nm(s)} đang trả lời bí mật… 🤫</p>`;
+    else h+=`<p class="sub">${nm(s)} đang trả lời bí mật<span class="dots"></span> 🤫</p>`;
   }else if(g.phase==='guess'){
-    if(canAct(o))h+=`<p class="sub">${mode==='local'?`Đưa máy cho ${nm(o)} nè! `:''}${nm(o)} đoán xem ${nm(s)} đã chọn gì?</p>`+list('qg');
-    else h+=`<p class="sub">Đã trả lời xong! Chờ ${nm(o)} đoán… 👀</p>`;
+    if(canAct(o))h+=`<p class="sub">${mode==='local'?`Đưa máy cho <b>${nm(o)}</b> nè! `:''}Đoán xem ${nm(s)} đã chọn gì?</p>`+list('qg');
+    else h+=`<p class="sub">Xong rồi! Chờ ${nm(o)} đoán<span class="dots"></span> 👀</p>`;
   }else{
-    const ok=g.guess===g.ans;
-    h+=`<div class="status">${ok?`🎉 Chuẩn luôn! ${nm(o)} +1`:`😜 Sai rồi! ${nm(s)} chọn khác kìa`}</div>`+list(null,i=>i===g.ans?'ok':i===g.guess?'bad':'');
+    h+=`<div class="status">${g.guess===g.ans?`🎉 Chuẩn luôn! ${nm(o)} +1`:`😜 Trật rồi! ${nm(s)} chọn khác kìa`}</div>`+list(null,i=>i===g.ans?'ok':i===g.guess?'bad':'');
     h+=`<button data-a='{"t":"qn"}'>Câu tiếp theo →</button>`;
+  }
+  return h+`</div>${backBtn()}`;
+}
+function syncView(){
+  const g=S.g,opts=PAIRS[g.q];
+  let h=`${scoreBar()}<h2>💞 Tâm đầu ý hợp</h2><div class="card"><div style="text-align:center"><span class="tag">Độ hợp nhau: ${g.hits}/${g.total}${g.total?' · '+Math.round(g.hits/g.total*100)+'%':''}</span></div><div class="big">${esc(opts[0])} <span style="color:var(--soft)">hay</span> ${esc(opts[1])}?</div>`;
+  if(g.reveal){
+    h+=`<p class="sub">${who(0)}: <b>${esc(opts[g.picks[0]])}</b><br>${who(1)}: <b>${esc(opts[g.picks[1]])}</b></p><div class="status">${g.picks[0]===g.picks[1]?'💞 Tâm đầu ý hợp!':'😅 Lệch sóng rồi!'}</div><button data-a='{"t":"snext"}'>Câu tiếp theo →</button>`;
+  }else{
+    const p=mode==='local'?turnOf(S):me;
+    if(g.picks[p]===null)h+=`<p class="sub">${mode==='local'?`<b>${who(p)}</b> chọn bí mật nha 🙈`:'Chọn điều bạn thích hơn, xem có giống người kia không'}</p><div class="row">${opts.map((x,i)=>`<button class="${i?'alt':''}" data-a='{"t":"sp","o":${i},"p":${p}}'>${esc(x)}</button>`).join('')}</div>`;
+    else h+=`<p class="sub">Đã chọn! Chờ ${nm(1-me)}<span class="dots"></span></p>`;
   }
   return h+`</div>${backBtn()}`;
 }
 function todView(){
   const g=S.g,t=g.turn;
-  let h=`${scoreBar()}<h2>🎲 Thật hay Thách</h2><div class="card"><div class="status">Lượt của ${nm(t)}</div>`;
+  let h=`${scoreBar(t)}<h2>🎲 Thật hay Thách</h2><div class="card"><div class="status">Lượt của ${who(t)}</div>`;
   if(!g.kind){
     if(canAct(t))h+=`<div class="row"><button data-a='{"t":"tod","k":"truth"}'>💬 Thật</button><button class="alt" data-a='{"t":"tod","k":"dare"}'>🔥 Thách</button></div>`;
-    else h+=`<p class="sub">Chờ ${nm(t)} chọn Thật hay Thách…</p>`;
+    else h+=`<p class="sub">Chờ ${nm(t)} chọn Thật hay Thách<span class="dots"></span></p>`;
   }else{
     h+=`<div style="text-align:center"><span class="tag">${g.kind==='truth'?'💬 THẬT':'🔥 THÁCH'}</span></div><div class="big">${esc(g.text)}</div>`;
-    if(canAct(1-t))h+=`<p class="sub">${nm(1-t)} chấm điểm nha:</p><div class="row"><button data-a='{"t":"todDone","ok":true}'>✅ Làm rồi (+1)</button><button class="ghost" data-a='{"t":"todDone","ok":false}'>🙈 Bỏ qua</button></div>`;
+    if(canAct(1-t))h+=`<p class="sub">${nm(1-t)} chấm điểm nha:</p><div class="row"><button data-a='{"t":"todDone","ok":true,"p":${1-t}}'>✅ Làm rồi (+1)</button><button class="ghost" data-a='{"t":"todDone","ok":false,"p":${1-t}}'>🙈 Bỏ qua</button></div>`;
     else h+=`<p class="sub">Làm xong thì ${nm(1-t)} sẽ chấm điểm cho bạn 😉</p>`;
   }
   return h+`</div>${backBtn()}`;
@@ -345,16 +544,13 @@ function reactView(){
   const g=S.g;
   const half=(p,flip)=>{
     let cls='wait',txt='Chờ…',sm='Bấm khi màn hình chuyển xanh';
-    if(g.phase==='idle'){cls='done';txt=nm(p);sm='Sẵn sàng?'}
+    if(g.phase==='idle'){cls='done';txt=S.av[p];sm='sẵn sàng?'}
     else if(g.phase==='wait'){if(rLocal.round===g.round&&rLocal.go){cls='go';txt='BẤM!'}if(rLocal.sent[p])sm='Đã bấm, chờ người kia…'}
     else{cls='done';const r=g.res[p];txt=g.winner===p?'🏆 Thắng!':g.winner===-1?'Hòa':'Thua 😝';sm=r===null?'':r<0?'Bấm sớm quá!':r>=9999?'Không bấm':r+' ms'}
-    return`<div class="half ${cls}${flip?' flip':''}" data-tap="${p}">${txt}<small>${nm(p)} · ${sm}</small></div>`;
+    return`<div class="half ${cls}${flip?' flip':''}" data-tap="${p}">${txt}<small>${S.av[p]} ${nm(p)} · ${sm}</small></div>`;
   };
-  let h='<div class="duel">';
-  if(mode==='local')h+=half(1,true)+half(0,false);
-  else h+=half(me,false);
-  h+='</div>';
-  if(g.phase!=='wait')h+=`<div class="duelbar card">${g.phase==='idle'?`<p class="sub" style="margin:0 0 6px">${mode==='local'?'Mỗi người giữ 1 đầu điện thoại.':'Hai máy cùng chờ.'} Màn hình xanh thì bấm thật nhanh, bấm sớm là thua!</p>`:''}<button data-a='{"t":"rstart"}'>${g.phase==='idle'?'Bắt đầu':'Chơi lại'} ⚡</button>${backBtn()}<div style="text-align:center;font-weight:700">${nm(0)} ${S.score[0]} – ${S.score[1]} ${nm(1)}</div></div>`;
+  let h='<div class="duel">'+(mode==='local'?half(1,true)+half(0,false):half(me,false))+'</div>';
+  if(g.phase!=='wait')h+=`<div class="duelbar card">${g.phase==='idle'?`<p class="sub" style="margin:0 0 6px">${mode==='local'?'Mỗi người giữ 1 đầu điện thoại.':'Hai máy cùng chờ.'} Màn hình xanh thì bấm thật nhanh, bấm sớm là thua!</p>`:''}<button data-a='{"t":"rstart"}'>${g.phase==='idle'?'Bắt đầu':'Chơi lại'} ⚡</button>${backBtn()}<div style="text-align:center;font-weight:800">${who(0)} ${S.score[0]} – ${S.score[1]} ${who(1)}</div>${pill()}</div>`;
   return h;
 }
 function reactTick(){
@@ -363,7 +559,7 @@ function reactTick(){
   rLocal.timers.forEach(clearTimeout);
   rLocal={round:g.round,goAt:0,go:false,sent:[false,false],timers:[]};
   const mine=mode==='local'?[0,1]:[me];
-  rLocal.timers.push(setTimeout(()=>{rLocal.go=true;rLocal.goAt=performance.now();if(navigator.vibrate)navigator.vibrate(60);render()},g.delay));
+  rLocal.timers.push(setTimeout(()=>{rLocal.go=true;rLocal.goAt=performance.now();sfx('go');if(navigator.vibrate)navigator.vibrate(60);render()},g.delay));
   rLocal.timers.push(setTimeout(()=>mine.forEach(p=>{if(!rLocal.sent[p])tap(p,9999)}),g.delay+3000));
 }
 function tap(p,force){
@@ -371,11 +567,12 @@ function tap(p,force){
   if(!g||g.phase!=='wait'||rLocal.round!==g.round||rLocal.sent[p])return;
   rLocal.sent[p]=true;
   const ms=force??(rLocal.go?Math.round(performance.now()-rLocal.goAt):-1);
+  if(ms<0)sfx('bad');
   act({t:'rtap',round:g.round,ms,p});
   render();
 }
 
-// ===== Sự kiện =====
+// ===================== SỰ KIỆN =====================
 document.addEventListener('pointerdown',e=>{
   const t=e.target.closest('[data-tap]');
   if(t&&S&&S.game==='react'){e.preventDefault();const p=+t.dataset.tap;if(canAct(p))tap(p)}
@@ -383,10 +580,10 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el||el.disabled)return;
   if(el.dataset.confirm&&!confirm(el.dataset.confirm))return;
-  const a=JSON.parse(el.dataset.a);
-  if(mode==='local'&&a.t==='qg')a.p=1-S.g.subj;
-  act(a);
+  act(JSON.parse(el.dataset.a));
 });
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cli&&!cli.connected&&mode)cli.reconnect()});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
 render();
 </script>
 </body>
