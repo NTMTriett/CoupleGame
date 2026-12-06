@@ -272,7 +272,7 @@ function reduce(s,a,p){
 // ===================== KẾT NỐI ONLINE =====================
 // Hai máy nói chuyện qua máy chủ MQTT công cộng (WebSocket), chạy được trên mọi mạng 4G/wifi.
 // Máy tạo phòng giữ trạng thái ván chơi, máy khách gửi thao tác lên.
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt','wss://broker.emqx.io:8084/mqtt'];
 let mode=null;    // 'local' | 'host' | 'guest'
 let me=null;      // null = chơi 1 máy, 0 = chủ phòng, 1 = khách
 let S=null,view=null,roomCode='',brokerIdx=0,cli=null,netUp=false,peerOn=false;
@@ -309,7 +309,7 @@ function connect(bi){
     try{d=JSON.parse(txt)}catch{return}
     if(me===1&&k==='s'&&d&&d.names){S=d;if(view==='joining'||view==='joinfail')view=null;saveRoom();render()}
     if(me===0&&k==='a'&&d){
-      if(d.t==='hello'){S.names[1]=String(d.name||'Người 2').slice(0,20);S.av[1]=okAv(d.av);peerOn=true;if(view==='lobby')view=null;sync()}
+      if(d.t==='hello'){cli.publish(T('p0'),'1',{retain:true,qos:1});S.names[1]=String(d.name||'Người 2').slice(0,20);S.av[1]=okAv(d.av);peerOn=true;if(view==='lobby')view=null;sync()}
       else if(d.t==='act'&&d.a)apply(d.a,1);
     }
   });
